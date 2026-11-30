@@ -1,5 +1,5 @@
 ---
-title: 'Affective computing in five stages: from emotion classes to forecasting'
+title: 'Affective computing part 1: 5 stages from emotion to forecasting'
 description: 'Part 1 of 2. A teaching walkthrough of how the field developed, from classifying six basic emotions, to continuous valence and arousal, to emotion in conversation, interpersonal stance and prediction, with the models, data and metrics of each stage.'
 date: 2026-11-27
 portfolios: ['affective-computing']
