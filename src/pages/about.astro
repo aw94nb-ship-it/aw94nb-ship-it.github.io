@@ -1,18 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
+import { ROLE, PREVIOUSLY, ALSO } from '../data/site';
 ---
 <Base title="About">
   <h1>About</h1>
   <p>
-    I'm a Staff Machine Learning Engineer at a major technology company. Before that, I led
-    quantitative robotics research at a Tier 1 trading firm.
+    I'm a {ROLE}. I also {ALSO}. Before that, I {PREVIOUSLY.charAt(0).toLowerCase() + PREVIOUSLY.slice(1)}.
   </p>
   <p>
-    Everything on this site is independent personal work: essays, notes and side projects,
-    written on my own time. The views are mine, not any employer's.
-  </p>
-  <p>
-    I write to think. Most essays here start as a question I couldn't answer cleanly, across seven
-    areas I keep coming back to.
+    I write to think clearly and build to test what I think. These essays work through open
+    questions in robotics, emotional AI, agentic systems and crypto, from first principles to what
+    it takes to ship.
   </p>
 </Base>

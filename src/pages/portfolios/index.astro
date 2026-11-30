@@ -1,17 +1,19 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Illustration from '../../components/Illustration.astro';
 import { PORTFOLIOS } from '../../data/portfolios';
 import { url } from '../../lib/content';
 ---
-<Base title="Portfolios">
-  <h1>Portfolios</h1>
-  <p>Seven areas I keep learning in. Each starts with a point of view, then the essays and independent projects behind it.</p>
-  <ul class="list">
+<Base title="Portfolios" wide>
+  <h1 class="center">Portfolios</h1>
+  <p class="center lede">Four fields where I think the next decade will be decided, and where I have a point of view on how.</p>
+  <div class="cards">
     {PORTFOLIOS.map((p) => (
-      <li>
-        <a class="title" href={url(`portfolios/${p.slug}`)}>{p.title}</a>
-        <p>{p.thesis}</p>
-      </li>
+      <a class="card" href={url(`portfolios/${p.slug}`)}>
+        <Illustration name={p.slug} />
+        <h3>{p.title}</h3>
+        <p>{p.tagline}</p>
+      </a>
     ))}
-  </ul>
+  </div>
 </Base>

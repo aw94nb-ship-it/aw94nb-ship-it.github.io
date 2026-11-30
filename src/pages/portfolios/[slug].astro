@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import EssayList from '../../components/EssayList.astro';
+import Illustration from '../../components/Illustration.astro';
 import { PORTFOLIOS } from '../../data/portfolios';
 import { getEssays, getProjects, formatDate } from '../../lib/content';
 
@@ -12,9 +13,12 @@ const essays = (await getEssays()).filter((e) => e.data.portfolios.includes(port
 const projects = (await getProjects()).filter((p) => p.data.portfolios.includes(portfolio.slug));
 ---
 <Base title={portfolio.title} description={portfolio.thesis}>
-  <p class="label">Portfolio</p>
-  <h1>{portfolio.title}</h1>
-  <p class="thesis">{portfolio.thesis}</p>
+  <header class="portfolio-head">
+    <Illustration name={portfolio.slug} />
+    <p class="label">Portfolio</p>
+    <h1>{portfolio.title}</h1>
+    <p class="thesis">{portfolio.thesis}</p>
+  </header>
 
   <h2>Essays</h2>
   <EssayList essays={essays} empty="Essays for this portfolio are on the way." />
