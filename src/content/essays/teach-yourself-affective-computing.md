@@ -1,5 +1,5 @@
 ---
-title: 'Teach yourself affective computing'
+title: 'Teach Yourself Affective Computing: A Curriculum'
 description: 'A self-study curriculum for machines that read and respond to how people feel: a shared core, five tracks to choose from, the books, courses, tools and datasets for each, and portfolio projects to prove you can do it.'
 date: 2026-11-28
 portfolios: ['affective-computing']

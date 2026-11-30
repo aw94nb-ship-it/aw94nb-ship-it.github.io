@@ -1,5 +1,5 @@
 ---
-title: 'Affective computing, part 2: five open problems and a reading guide'
+title: 'What Machines Still Can’t Read: Five Open Problems in Affective Computing'
 description: 'Part 2 of 2. The technical problems the field still has to solve, from acted versus natural data to whether multimodal systems are needed at all, followed by a short literature review for anyone entering the area.'
 date: 2026-11-29
 portfolios: ['affective-computing']

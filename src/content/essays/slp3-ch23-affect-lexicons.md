@@ -1,5 +1,5 @@
 ---
-title: 'Reading notes: lexicons for sentiment, affect and connotation'
+title: 'The Words Feelings Live In: Lexicons for Sentiment, Affect and Connotation'
 description: 'What chapter 23 of Jurafsky and Martin’s Speech and Language Processing teaches about representing feelings in words, building lexicons, and finding the words that separate two kinds of text.'
 date: 2026-11-26
 portfolios: ['affective-computing']
