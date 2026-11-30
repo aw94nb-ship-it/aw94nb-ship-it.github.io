@@ -1,5 +1,5 @@
 ---
-title: "Robot Learning Notes: from LLMs to Real-World Deployment"
+title: 'Robots That Keep Learning: Notes from CoRL 2026'
 description: "What I learned at CoRL 2026: how robot learning goes from a base model to a robot that keeps learning on the job, plus my own reflection on the week."
 date: 2026-11-25
 portfolios: [robotics]
