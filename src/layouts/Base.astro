@@ -44,13 +44,6 @@ const isCurrent = (href: string) => path === href.replace(/\/$/, '') || path.sta
     />
   </head>
   <body>
-    <!-- Shared filter that makes the line drawings look hand-inked. -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-      <filter id="wobble">
-        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" />
-        <feDisplacementMap in="SourceGraphic" scale="1.5" />
-      </filter>
-    </svg>
     <div class="wrap">
       <header class="site">
         <a class="name" href={url('')}>{SITE_TITLE}</a>

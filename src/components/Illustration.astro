@@ -1,6 +1,5 @@
 ---
-// Editorial line drawings in a single ink colour. The shared #wobble filter in Base.astro adds a
-// slight hand-inked edge. Decorative only.
+// Precise editorial line drawings in a single ink colour. Decorative only.
 interface Props { name: string; class?: string }
 const { name, class: cls = '' } = Astro.props;
 const PAPER = '#efe3d3';
@@ -10,13 +9,13 @@ const PAPER = '#efe3d3';
   viewBox="0 0 200 200"
   fill="none"
   stroke="currentColor"
-  stroke-width="3.5"
+  stroke-width="3"
   stroke-linecap="round"
   stroke-linejoin="round"
   aria-hidden="true"
   focusable="false"
 >
-  <g filter="url(#wobble)">
+  <g>
     {name === 'robotics' && (
       <>
         {/* articulated robot arm placing a block */}
@@ -39,11 +38,22 @@ const PAPER = '#efe3d3';
     )}
     {name === 'affective-computing' && (
       <>
-        {/* a voice in a speech bubble, with a small heart */}
-        <path d="M40 62 Q40 42 60 42 H140 Q160 42 160 62 V104 Q160 124 140 124 H92 L68 148 L72 124 H60 Q40 124 40 104 Z" />
-        <path d="M70 77 V87 M80 70 V94 M90 63 V101 M100 57 V107 M110 66 V98 M120 72 V92 M130 78 V86" />
-        <path d="M166 40 C155 32 155 22 161 22 C164 22 166 25 166 27 C166 25 168 22 171 22 C177 22 177 32 166 40 Z" fill="currentColor" />
-        <path d="M30 172 H170" stroke-dasharray="1 8" />
+        {/* valence-arousal circumplex with one person's emotional trajectory */}
+        <circle cx="100" cy="100" r="62" stroke-width="2" />
+        <path d="M28 100 H172 M100 172 V28" stroke-width="2" />
+        <path d="M166 95 L172 100 L166 105 M95 34 L100 28 L105 34" stroke-width="2" />
+        <path d="M69 97 V103 M131 97 V103 M97 69 H103 M97 131 H103" stroke-width="2" />
+        <path d="M66 136 C74 118 90 124 98 106 S126 84 138 64" stroke-dasharray="1 7" />
+        <circle cx="66" cy="136" r="3.5" fill="currentColor" stroke="none" />
+        <circle cx="84" cy="118" r="3.5" fill="currentColor" stroke="none" />
+        <circle cx="98" cy="106" r="3.5" fill="currentColor" stroke="none" />
+        <circle cx="118" cy="88" r="3.5" fill="currentColor" stroke="none" />
+        <circle cx="138" cy="64" r="8" />
+        <circle cx="138" cy="64" r="3.5" fill="currentColor" stroke="none" />
+        <g fill="currentColor" stroke="none" font-family="Courier Prime, monospace" font-size="10">
+          <text x="172" y="118" text-anchor="end">valence</text>
+          <text x="106" y="36">arousal</text>
+        </g>
       </>
     )}
     {name === 'ai-agents' && (
