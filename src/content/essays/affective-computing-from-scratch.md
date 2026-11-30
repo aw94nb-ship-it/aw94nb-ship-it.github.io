@@ -3,6 +3,7 @@ title: 'Affective computing from scratch'
 description: 'A beginner’s map of the field: what an emotion is, how machines try to read one, the datasets and benchmarks everyone uses, what changed between 2023 and 2026, and where I think the open opportunities are in data and models.'
 date: 2026-11-27
 portfolios: ['affective-computing']
+draft: true
 ---
 
 I wrote this for someone who knows machine learning but has never worked on
@@ -36,7 +37,8 @@ means four jobs:
 - **Responding** well: reply in a way that fits the person’s state.
 - **Expressing**: generate speech or a face that carries an emotion.
 
-Most of the research money and almost all benchmarks go to the first job.
+In my reading, most of the research effort and almost all benchmarks go to
+the first job.
 
 ### “Affect” is several different things
 
@@ -153,7 +155,7 @@ features (pitch statistics, energy, spectral shape) or facial landmarks, then
 trained a small classifier on one corpus. Models rarely transferred to new
 data.
 
-**Era 2 (2019 to 2023): general encoders.** Large models pre-trained on huge
+**Era 2 (roughly 2019 to 2024): general encoders.** Large models pre-trained on huge
 amounts of unlabelled audio or images became the default starting point. A
 few terms you will see everywhere:
 
@@ -185,7 +187,8 @@ benchmarks.
    same commercially. You can ask them for an emotion with no training at all
    (**zero-shot**). Their results are so far modest: zero-shot GPT-4o-audio
    scores well below small fine-tuned audio models on IEMOCAP from a single
-   utterance, and giving it twelve turns of context gains it about ten points.
+   utterance, and giving it twelve turns of context gains it about ten points
+   (OmniVox, 2025).
 3. **Open vocabulary and explanation.** Instead of picking one of six classes,
    models like Emotion-LLaMA and AffectGPT answer with free emotion words and a
    description of the audible and visible cues behind them. The MER challenge
@@ -194,7 +197,8 @@ benchmarks.
 A useful middle path is to **describe the voice to a text LLM**: measure
 pitch, loudness and speaking rate, write them out as words (“speaking fast and
 loud, pitch rising”), and add that to the transcript. On IEMOCAP that gained
-about 2.5 points with no audio model inside the LLM at all.
+about 2.5 points of weighted F1 (SpeechCueLLM, 2024) with no audio model
+inside the LLM at all.
 
 ## Part 3. Datasets and benchmarks
 
@@ -205,7 +209,7 @@ about 2.5 points with no audio model inside the LLM at all.
 | IEMOCAP (2008) | audio, video, text | ~12 h, 10 actors | acted dyadic scenes | 9 classes + valence/arousal/dominance | no (research only) |
 | MSP-Podcast (2019–25) | audio, text | 409 h, >264k turns | real podcasts | 8 classes + valence/arousal/dominance | paid licence |
 | MELD (2019) | audio, video, text | 13.7k utterances | the TV sitcom *Friends* | 7 classes + sentiment | media is copyrighted |
-| CMU-MOSEI (2018) | audio, video, text | 23k sentences, 1,000 speakers | YouTube opinion videos | sentiment −3..+3, 6 emotions | features only |
+| CMU-MOSEI (2018) | audio, video, text | 23k sentences, 1,000 speakers | YouTube opinion videos | sentiment −3..+3, 6 emotions | unclear; only features released |
 | CREMA-D (2014) | audio, video | 7.4k clips, 91 actors | 12 fixed sentences, acted | 6 classes | yes (ODbL) |
 | AffectNet (2017) | images | ~450k labelled | web photos | 8 classes + valence/arousal | no (research only) |
 | GoEmotions (2020) | text | 58k comments | Reddit | 27 emotions + neutral | yes (Apache-2.0) |
@@ -235,12 +239,12 @@ better than chance, 1 means perfect agreement.
 | IEMOCAP | κ 0.27 over all labels, 0.40 on turns with a majority |
 | MSP-Podcast | κ 0.41 on the main emotion |
 | MELD | κ 0.43 on emotion, 0.91 on positive/negative/neutral |
-| GoEmotions | mean κ 0.29 across 27 emotions |
+| GoEmotions | reported per emotion as rater-to-rater correlation, not κ; no overall figure |
 | AffectNet | two annotators picked the same class 60.7% of the time |
 
 On natural material, people agree only moderately on *which* emotion, and
 much better on *whether it is positive or negative*. That sets a ceiling: if
-three raters with κ ≈ 0.4 vote on each label, many test items have a
+a handful of raters with κ ≈ 0.4 vote on each label, many test items have a
 “correct” answer that a competent person would dispute.
 
 ### Reading benchmark numbers
