@@ -1,26 +1,35 @@
 ---
 import Base from '../layouts/Base.astro';
 import EssayList from '../components/EssayList.astro';
+import Illustration from '../components/Illustration.astro';
 import { PORTFOLIOS } from '../data/portfolios';
 import { getEssays, url } from '../lib/content';
 const essays = (await getEssays()).slice(0, 10);
 ---
-<Base>
-  <p class="lede">
-    I build machine learning systems and write about robotics, AI agents and markets.
-  </p>
+<Base wide>
+  <section class="hero">
+    <Illustration name="pencil" />
+    <h1>Hi, I'm Annie.</h1>
+    <p class="lede">
+      I build machine learning systems and write about robotics, emotional AI, agentic systems
+      and crypto.
+    </p>
+  </section>
 
-  <h2>Essays</h2>
-  <EssayList essays={essays} />
-  {essays.length >= 10 && <p class="meta"><a href={url('essays')}>All essays →</a></p>}
-
-  <h2>Portfolios</h2>
-  <ul class="list">
+  <h2 class="section-head">Portfolios</h2>
+  <div class="cards">
     {PORTFOLIOS.map((p) => (
-      <li>
-        <a class="title" href={url(`portfolios/${p.slug}`)}>{p.title}</a>
-        <p>{p.thesis}</p>
-      </li>
+      <a class="card" href={url(`portfolios/${p.slug}`)}>
+        <Illustration name={p.slug} />
+        <h3>{p.title}</h3>
+        <p>{p.tagline}</p>
+      </a>
     ))}
-  </ul>
+  </div>
+
+  <div style="max-width: var(--measure); margin: 0 auto;">
+    <h2 class="section-head">Latest essays</h2>
+    <EssayList essays={essays} />
+    {essays.length >= 10 && <p class="meta center"><a href={url('essays')}>All essays →</a></p>}
+  </div>
 </Base>

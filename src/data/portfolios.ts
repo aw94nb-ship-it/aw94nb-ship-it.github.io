@@ -1,47 +1,34 @@
-// The seven learning portfolios. Essays and projects join a portfolio by listing its slug
+// The learning portfolios, in display order. `tagline` is the one-liner on cards; `thesis` is the full
+// statement on the portfolio's own page. Essays and projects join a portfolio by listing its slug
 // in their `portfolios` frontmatter, so these pages fill themselves.
 export const PORTFOLIOS = [
   {
     slug: 'robotics',
     title: 'Robotics',
+    tagline: 'Physical AI is at its inflection point.',
     thesis:
-      'Robotics is held back by data, not algorithms. I care about the unglamorous parts: sensing, evaluation, and the gap between a demo and a robot that works on an ordinary Tuesday.',
-  },
-  {
-    slug: 'ai-agents',
-    title: 'AI agents',
-    thesis:
-      'An agent is a loop, not a model. What it can see, what it is allowed to change, and how fast it finds out it was wrong decide whether it is useful.',
-  },
-  {
-    slug: 'applied-ml',
-    title: 'Applied ML',
-    thesis:
-      'In production, the model is the easy part. The work is the data, the evaluation, and the discipline to ship the simplest thing that holds up.',
+      'Physical AI is at its inflection point. Robot foundation models now carry skills across tasks and bodies, so the bottleneck has moved from algorithms to data and deployment: sensing, evaluation, and the gap between a demo and a robot that works on an ordinary Tuesday.',
   },
   {
     slug: 'affective-computing',
-    title: 'Affective computing',
+    title: 'Affective computing (Emotional AI)',
+    tagline: 'How can machines understand emotion?',
     thesis:
-      'Reading how someone feels is a measurement problem before it is a modelling one. Which feeling, on what time scale, labelled by whom, and whether the words or the voice should decide.',
+      'How can machines understand emotion? Start by treating it as a measurement problem before a modelling one: which feeling, on what time scale, labelled by whom, and whether the words or the voice should decide.',
   },
   {
-    slug: 'ab-testing',
-    title: 'A/B testing and product',
+    slug: 'ai-agents',
+    title: 'Agentic systems',
+    tagline: 'An agent is only as good as its harness.',
     thesis:
-      'Experiments keep a product team honest. The craft is choosing what to measure, when to stop, and when a significant result still isn\'t worth acting on.',
+      'An agent is only as good as its harness. The model supplies judgement; the harness decides what it can see, what it is allowed to change, and how fast it finds out it was wrong. That is where most of the real engineering lives.',
   },
   {
     slug: 'crypto',
     title: 'Crypto',
+    tagline: 'The most transparent market there is, and the easiest to fool yourself in.',
     thesis:
       'Open ledgers make crypto the most transparent market there is. Every trade and incentive is visible, which makes it great to study and easy to fool yourself in.',
-  },
-  {
-    slug: 'quant-research',
-    title: 'Quantitative research',
-    thesis:
-      'Edge is small, noisy and decays. Research is the discipline of not believing your own backtest until the evidence forces you to.',
   },
 ] as const;
 
