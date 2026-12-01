@@ -21,7 +21,7 @@ const projects = (await getProjects()).filter((p) => p.data.portfolios.includes(
   </header>
 
   <h2>Essays</h2>
-  <EssayList essays={essays} empty="Essays for this portfolio are on the way." />
+  <EssayList essays={essays} topic={false} empty="Essays for this portfolio are on the way." />
 
   <h2>Projects</h2>
   {projects.length === 0 ? (
