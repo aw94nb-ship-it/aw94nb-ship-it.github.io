@@ -380,33 +380,151 @@ is public and stays public forever.
 - **Consensus signatures.** Validator signatures, such as Ethereum's BLS
   signatures, secure the chain itself and must also be replaced.
 
-## 7. Moving to post-quantum cryptography
+## 7. Post-quantum cryptography
 
-### 7.1 The replacement standards
+### 7.1 What "post-quantum" means
 
-Post-quantum schemes rest on problems that are believed to be hard even for
-quantum computers. Examples include finding short vectors in high-dimensional
-lattices, and the one-wayness of hash functions. NIST published the first
-standards in August 2024 [14]:
+**Post-quantum cryptography** is ordinary software that runs on today's computers
+and phones. It needs no quantum hardware. "Post-quantum" refers to the threat it is
+built to survive: its security rests on mathematical problems that, as far as
+anyone knows, a quantum computer cannot solve much faster than a classical one.
 
-| Standard | Scheme | Based on | Purpose |
+The goal is to replace the public-key parts of today's systems: RSA,
+Diffie–Hellman and the elliptic-curve schemes. Symmetric encryption and hash
+functions mostly stay as they are. Section 6.1 showed that Grover's algorithm only
+halves their effective key length, so AES-256 and SHA-256 remain safe.
+
+### 7.2 Why Shor's algorithm does not apply
+
+Shor's algorithm is not a universal code-breaker. It works only when the hard
+problem hides a **repeating pattern**, as Section 6.1 described. Factoring has one,
+because the powers of a number repeat modulo *n*. The discrete logarithm problem,
+on elliptic curves included, has the same kind of cycle. A quantum computer finds
+these cycles quickly, and finding them breaks the scheme.
+
+Post-quantum schemes are built on problems with **no such hidden cycle**. For these
+problems, the best known quantum attacks give only a small speed-up, which a modest
+increase in key size cancels out.
+
+One caveat must be stated plainly. "Quantum computers cannot solve these problems"
+means **no efficient quantum algorithm is known**, not that one is proven
+impossible. The same is true of factoring for classical computers. These
+assumptions are tested by public scrutiny. For example, in April 2024 a paper
+claimed a quantum algorithm for lattice problems [23]. Within about ten days,
+other researchers found an error in it, and the claim was withdrawn.
+
+### 7.3 The five families, in plain language
+
+Post-quantum schemes fall into five families, each defined by its underlying hard
+problem.
+
+**Lattice-based: equations with deliberate noise.** Picture a system of linear
+equations, the kind taught in school, but with a small random error added to every
+answer. Without the errors, the system could be solved by routine elimination.
+With them, recovering the secret is believed to be hard. This is the *Learning
+With Errors* problem [19]. Geometrically, it amounts to finding the grid point
+closest to a given spot in a grid with hundreds of dimensions. Lattices are the
+basis of the main new standards: ML-KEM for agreeing on keys, and ML-DSA and
+FN-DSA (Falcon) for signatures.
+
+**Hash-based: signatures made only from hash functions.** The idea dates to
+Lamport in 1979 [17]. Pick many random secret numbers, and publish their hashes as
+your public key. To sign a message, reveal the particular secrets selected by the
+bits of the message. Anyone can hash what you revealed and compare it with your
+public key. Because each reveal gives secrets away, such a key can sign only once.
+Many one-time keys are therefore arranged in a **Merkle tree**, a tree of hashes
+whose single root serves as the long-term public key. The only assumption is that
+the hash function is one-way, which is the best-understood assumption in
+cryptography. Standards and schemes in this family include SLH-DSA (SPHINCS+),
+XMSS and LMS.
+
+**Code-based: messages hidden in deliberate errors.** Error-correcting codes let a
+receiver fix transmission errors, but only if the code's hidden structure is known.
+The public key is a scrambled code that looks random. The sender adds deliberate
+errors, and only the holder of the secret structure can remove them. McEliece
+proposed this in 1978 [18], and it remains unbroken. The family includes HQC and
+Classic McEliece. Both are used for agreeing on keys, not for signatures.
+
+**Multivariate: systems of quadratic equations.** These schemes rely on the
+difficulty of solving many equations in many unknowns in which variables are
+multiplied together. They produce very short signatures. Their record is mixed,
+however. Rainbow, a NIST finalist, was broken in 2022 with about a weekend of
+computing on a laptop [21]. The related scheme UOV survives.
+
+**Isogeny-based: hidden paths between elliptic curves.** An isogeny is a map from
+one elliptic curve to another. Finding the secret map between two given curves is
+believed to be hard. These schemes have the most compact keys and signatures of
+any family. They also show how quickly a scheme can fail. SIKE was a NIST
+candidate until 2022, when a *classical* attack broke it in about an hour on a
+single computer [20]. The signature scheme SQIsign is still under study.
+
+### 7.4 Advantages and disadvantages
+
+No family is best on every measure. The trade-off is mainly between size, speed and
+how much confidence the hard problem has earned:
+
+| Family | Advantages | Disadvantages |
+|---|---|---|
+| Lattice | Fast; moderate sizes; studied intensively since 2005; covers both key agreement and signatures | Signatures still ≈ 10–35 times larger than ECDSA; Falcon is difficult to implement safely, because it uses floating-point arithmetic and can leak secrets through timing |
+| Hash-based | Rests only on hash functions, the most conservative assumption; tiny public keys | Large signatures (≈ 8 KB for SLH-DSA) and slow signing; the compact versions are *stateful*, so reusing a one-time key, for instance after restoring a backup, can expose the key |
+| Code-based | Oldest unbroken family (since 1978); gives diversity away from lattices | Very large public keys (≈ 260 KB for Classic McEliece); key agreement only, with no practical signature scheme |
+| Multivariate | Very short signatures; fast verification | Large public keys (tens to hundreds of KB); several schemes broken, Rainbow among them |
+| Isogeny | Smallest keys and signatures of any family | Slow; young; SIKE's break shows the field is still settling |
+
+Sizes matter most where bytes are expensive, which is exactly the situation on a
+blockchain:
+
+| Scheme | Family | Public key | Signature |
 |---|---|---|---|
-| FIPS 203 | ML-KEM (formerly Kyber) | Lattices | Agreeing on a key |
-| FIPS 204 | ML-DSA (formerly Dilithium) | Lattices | Signatures |
-| FIPS 205 | SLH-DSA (formerly SPHINCS+) | Hash functions only | Signatures |
-| Draft FIPS 206 | FN-DSA (formerly Falcon) | Lattices | Compact signatures |
+| ECDSA (current, not post-quantum) | Elliptic curve | 33 B | 64–72 B |
+| FN-DSA-512 (Falcon) | Lattice | 897 B | ≈ 666 B |
+| ML-DSA-44 (Dilithium) | Lattice | 1,312 B | 2,420 B |
+| SLH-DSA-128s (SPHINCS+) | Hash-based | 32 B | 7,856 B |
+
+### 7.5 Standards and deployment
+
+NIST selected one or more schemes from the strongest families and published the
+first standards in August 2024 [14]:
+
+| Standard | Scheme | Family | Purpose |
+|---|---|---|---|
+| FIPS 203 | ML-KEM (formerly Kyber) | Lattice | Agreeing on a key |
+| FIPS 204 | ML-DSA (formerly Dilithium) | Lattice | Signatures |
+| FIPS 205 | SLH-DSA (formerly SPHINCS+) | Hash-based | Signatures |
+| Draft FIPS 206 | FN-DSA (formerly Falcon) | Lattice | Compact signatures |
+| Selected 2025 | HQC | Code-based | Backup for key agreement |
+
+Two design principles guide how these schemes are deployed.
+
+- **Hybrids during the transition.** Systems run a classical scheme and a
+  post-quantum scheme together, and an attacker must break both. Major web
+  browsers already combine X25519 with ML-KEM this way. This guards against a
+  failure like SIKE's in a newer scheme.
+- **Diversity on purpose.** Standardising more than one family, here lattices,
+  hashes and codes, means one mathematical breakthrough cannot take down every
+  option at once.
 
 NIST's draft transition plan proposes deprecating RSA and elliptic-curve
-algorithms after 2030 and disallowing them after 2035 [15]. Major web browsers
-already combine classical and post-quantum key agreement.
+algorithms after 2030 and disallowing them after 2035 [15].
 
-For blockchains the main cost is **size**. An ECDSA signature is 64–72 bytes. An
-ML-DSA signature is 2,420 bytes and its public key is 1,312 bytes, roughly 35
-times larger. Hash-based signatures are larger still. Block space is limited, so
-unless signatures can be compressed or aggregated, larger signatures mean fewer
-transactions per block and higher fees.
+## 8. Blockchain adoption timelines
 
-### 7.2 Bitcoin
+### 8.1 Why blockchains face a harder migration
+
+A website can switch algorithms with a software update. A blockchain cannot,
+for three reasons.
+
+1. **Size.** Every byte of every signature is stored by every node forever, and
+   users pay for it. A signature 10–100 times larger means fewer transactions per
+   block and higher fees, unless signatures can be compressed or aggregated.
+2. **Coordination.** Each user must move their own coins to a new post-quantum
+   address by signing with the old key. Nobody else can do it for them, and on
+   a large chain that means millions of separate actions.
+3. **Coins that cannot move.** Coins with lost keys can never be migrated (Section
+   6.3). Each community must decide whether to freeze them or leave them
+   exposed.
+
+### 8.2 Bitcoin
 
 No central body sets Bitcoin's roadmap. Changes move through public improvement
 proposals (BIPs) and need broad agreement [13].
@@ -414,40 +532,73 @@ proposals (BIPs) and need broad agreement [13].
 - **BIP-360 (Pay-to-Merkle-Root).** This draft defines a new kind of output that
   works like Taproot but never exposes a public key on the chain. It adds no
   post-quantum signature scheme itself, but it gives coins a safer place to move
-  and a base for later post-quantum scripts. It has no activation date.
+  and a base for later post-quantum scripts.
 - **BIP-361 (legacy signature sunset).** This draft sets out a phased timetable.
   About three years after a quantum-resistant output type activates, payments to
   old output types would stop. About two years later, old-style signatures would
   stop being valid, freezing any coins that have not moved. This is the most
   contested part of the debate.
-- **Compact hash-based signatures** such as SHRINCS. These aim to shrink
-  hash-based signatures to a few hundred bytes in the common case. They have not
-  yet been independently analysed.
+- **Choice of signature scheme.** No scheme has been chosen. Hash-based designs
+  appeal because they rest only on the assumption Bitcoin already trusts for
+  mining. Compact variants such as SHRINCS aim to cut signatures to a few hundred
+  bytes in the common case, but they have not yet been independently analysed.
+  Lattice schemes (ML-DSA, FN-DSA) are also under discussion.
 
-### 7.3 Ethereum
+### 8.3 Ethereum
 
 The Ethereum Foundation has a dedicated post-quantum programme with two parts
 [12]:
 
-- **Consensus layer.** Validators' BLS signatures would be replaced by a
-  hash-based scheme, leanXMSS. Large numbers of these signatures would be combined
-  into one compact proof.
-- **Execution layer.** User accounts would migrate through **account
-  abstraction**, which turns each account into a small program that can choose
-  its own signature check. Accounts could then switch to a post-quantum scheme one
-  at a time, with no single network-wide switch-over.
+- **Consensus layer: hash-based.** Validators' BLS signatures would be replaced by
+  a hash-based scheme, leanXMSS. Large numbers of these signatures would be combined
+  into one compact proof. Stateful hash-based signatures suit validators well: each
+  validator is a single signer that signs on a fixed schedule, so it is easy to
+  avoid reusing a one-time key.
+- **Execution layer: user's choice.** User accounts would migrate through
+  **account abstraction**, which turns each account into a small program that can
+  choose its own signature check. Falcon, ML-DSA and SLH-DSA are all being
+  evaluated. Accounts could switch one at a time, with no single network-wide
+  switch-over.
 
-The stated goal is to finish the core protocol upgrades around 2029. Migrating
-users will take longer.
+### 8.4 Other chains
 
-### 7.4 Other chains
+- **Algorand** chose Falcon. It has signed its *state proofs* (compact
+  certificates of the chain's history) with Falcon since 2022, and it processed
+  its first Falcon-signed transaction on mainnet in 2025. Ordinary accounts still
+  use Ed25519 [16].
+- **Solana** has offered optional hash-based *Winternitz vaults* for over two
+  years, though fewer than 300 accounts used them as of April 2026. Its two main
+  client teams have reportedly selected Falcon for the longer term [16].
+- **XRP Ledger** has tested ML-DSA signatures on a developer network since early
+  2026 [16].
+- **Zcash** has announced "quantum-recoverable" wallets as a first step toward full
+  post-quantum security [16].
+- **QRL** has used the hash-based scheme XMSS since its launch in 2018. It is one
+  of the few chains designed for post-quantum security from the start [16].
 
-Algorand has signed part of its consensus data with Falcon since 2022. Solana
-offers optional hash-based vaults. QRL has used the hash-based signature scheme
-XMSS since its launch in 2018, making it one of the few chains designed for
-post-quantum security from the start [16].
+### 8.5 Timeline at a glance
 
-## 8. Conclusions
+The table separates what is live from what is planned. Most dates are targets
+or outside estimates, not commitments.
+
+| Chain | Approach | Status (November 2026) | Timeline |
+|---|---|---|---|
+| Bitcoin | Undecided; hash-based and lattice schemes under discussion | BIP-360 and BIP-361 are drafts | No activation date. Outside estimates put activation in 2027–2029 at the earliest, with legacy signatures retired about 3–5 years later [13] |
+| Ethereum | Hash-based (leanXMSS) for validators; Falcon, ML-DSA or SLH-DSA for accounts | Specifications and prototypes | Core protocol upgrades targeted for around 2029; user migration later [12] |
+| Algorand | Falcon (lattice) | Live for state proofs since 2022; accounts not yet migrated | No date announced for accounts [16] |
+| Solana | Hash-based vaults now; Falcon reportedly planned | Opt-in vaults live, little used | No activation timeline [16] |
+| XRP Ledger | ML-DSA (lattice) | Developer network only | A 2028 target has been reported in secondary sources [22] |
+| Zcash | Recoverable wallets first, then full post-quantum security | Announced in 2026 | Full migration targeted within about 12–18 months of announcement (an ecosystem goal, not a protocol commitment) [16] |
+| QRL | XMSS (hash-based) | Live since 2018 | Already post-quantum |
+
+For comparison, NIST proposes retiring RSA and elliptic-curve cryptography in
+government systems between 2030 and 2035 [15]. Engineering roadmaps place a
+cryptographically relevant quantum computer in the early to mid 2030s (Section
+6.2). On current plans, the major chains aim to finish their protocol work a few
+years before that window opens. Migrating users and settling the fate of lost coins
+will take longer.
+
+## 9. Conclusions
 
 1. **Security rests on hard problems, not on secrecy of method.** RSA relies on
    factoring. Blockchains rely on the elliptic-curve discrete logarithm and on
@@ -461,10 +612,15 @@ post-quantum security from the start [16].
 4. **Quantum computers set the real timeline.** Shor's algorithm breaks every
    signature scheme in wide blockchain use, and elliptic curves are a cheaper
    target than RSA-2048.
-5. **For blockchains, migration is the hard part.** The replacement algorithms
-   exist. What remains open is how to handle much larger signatures, how to
-   coordinate millions of independent key holders, and what to do with coins that
-   can never move.
+5. **Replacements exist, with trade-offs.** Lattice schemes are fast and fairly
+   compact. Hash-based schemes are the most conservative but produce large
+   signatures. Code, multivariate and isogeny schemes add diversity, but their
+   costs are higher or their track records shorter.
+6. **For blockchains, migration is the hard part.** Ethereum has a funded roadmap
+   aimed at around 2029. Bitcoin has draft proposals but no activation date.
+   Several smaller chains already run post-quantum signatures in limited roles.
+   The open problems are signature size, coordinating millions of key holders, and
+   what to do with coins that can never move.
 
 ## References
 
@@ -484,3 +640,10 @@ post-quantum security from the start [16].
 14. NIST, [Post-quantum cryptography standards: FIPS 203, 204 and 205](https://csrc.nist.gov/projects/post-quantum-cryptography), 2024.
 15. NIST, [IR 8547 (initial public draft), Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/ipd), 2024.
 16. Postquantum.com, [Blockchain ecosystem quantum vulnerabilities](https://postquantum.com/quantum-threat-crypto/blockchain-ecosystem-quantum-vulnerabilities/), 2026.
+17. L. Lamport, “Constructing digital signatures from a one way function,” SRI International technical report CSL-98, 1979.
+18. R. McEliece, “A public-key cryptosystem based on algebraic coding theory,” JPL DSN Progress Report 42-44, 1978.
+19. O. Regev, “On lattices, learning with errors, random linear codes, and cryptography,” *STOC*, 2005.
+20. W. Castryck and T. Decru, [An efficient key recovery attack on SIDH](https://eprint.iacr.org/2022/975), *EUROCRYPT*, 2023.
+21. W. Beullens, [Breaking Rainbow takes a weekend on a laptop](https://eprint.iacr.org/2022/214), *CRYPTO*, 2022.
+22. The Cryptonomist, [Bitcoin quantum resistance roadmap](https://en.cryptonomist.ch/2026/09/17/bitcoin-quantum-resistance-roadmap/), 2026 (secondary news source).
+23. Y. Chen, [Quantum algorithms for lattice problems](https://eprint.iacr.org/2024/555), IACR ePrint 2024/555 (claim withdrawn after an error was found).
