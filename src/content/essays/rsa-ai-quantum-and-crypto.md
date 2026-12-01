@@ -134,7 +134,8 @@ construction, with small numbers so every step can be checked by hand.
 
 1. Choose two secret primes, *p* = 61 and *q* = 53.
 2. Multiply them to get the **modulus** *n* = 3233. The modulus is public.
-3. Compute φ(*n*) = (*p* − 1)(*q* − 1) = 3120. This step is easy only for someone
+3. Compute φ(*n*) = (*p* − 1)(*q* − 1) = 3120. Note that φ(*n*) is not *n*; the
+   next subsection explains what it counts. This step is easy only for someone
    who knows *p* and *q*. That knowledge is the trapdoor.
 4. Choose a public exponent, *e* = 17. It must share no common factor with 3120.
 5. Compute the private exponent *d*, the number for which *e* × *d* leaves
@@ -153,7 +154,32 @@ The public key is the pair (*n*, *e*) = (3233, 17). The private key is *d* = 275
 Deployed RSA adds randomised padding to the message, using schemes called OAEP and
 PSS. Without it, the bare version above can be attacked.
 
-### 3.2 Why it is secure, and why that is not proven
+### 3.2 Why φ(*n*) is 3120, not 3233
+
+**What φ(*n*) counts.** Euler's totient φ(*n*) is the number of whole numbers from
+1 to *n* that share no common factor with *n*. It is a count, not the modulus
+itself.
+
+**Counting it for *n* = 3233.** Because 3233 = 61 × 53, a number up to 3233
+shares a factor with it only if it is a multiple of 61 or of 53:
+
+- multiples of 61 (61, 122, …, 3233): 53 numbers;
+- multiples of 53 (53, 106, …, 3233): 61 numbers;
+- 3233 itself appears in both lists, so it was counted twice.
+
+That leaves 3233 − (53 + 61 − 1) = 3233 − 113 = **3120**. The shortcut
+(*p* − 1)(*q* − 1) = *pq* − *p* − *q* + 1 is the same subtraction written in
+general form: here 60 × 52 = 3120.
+
+**Why RSA needs it.** Euler's theorem states that if *m* shares no factor with
+*n*, then *m*<sup>φ(*n*)</sup> mod *n* = 1. In other words, exponents wrap
+around at φ(*n*), not at *n*. RSA chooses *d* so that *e* × *d* is one more than a
+multiple of φ(*n*). Here 17 × 2753 = 46,801 = 15 × 3120 + 1. Encrypting and then
+decrypting raises *m* to the power *e* × *d*, which therefore returns *m* exactly.
+Using 3233 in place of 3120 would put the wrap-around in the wrong place, and
+decryption would fail.
+
+### 3.3 Why it is secure, and why that is not proven
 
 To find *d*, an attacker needs φ(*n*). To find φ(*n*), the attacker must factor
 *n*. Breaking RSA is therefore no harder than factoring, and most cryptographers
@@ -254,7 +280,7 @@ normally take specialists months.
 
 ### 5.2 How far away is RSA-2048?
 
-The GNFS formula in Section 3.2 lets us estimate how much harder larger keys are.
+The GNFS formula in Section 3.3 lets us estimate how much harder larger keys are.
 The table below sets the work for RSA-896 to 1. The figures are order-of-magnitude
 estimates, because the formula's small correction term is ignored:
 
