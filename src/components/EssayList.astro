@@ -1,19 +1,38 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { url, formatDate } from '../lib/content';
-interface Props { essays: CollectionEntry<'essays'>[]; empty?: string }
-const { essays, empty = 'Essays coming soon.' } = Astro.props;
+import { portfolioBySlug } from '../data/portfolios';
+import Illustration from './Illustration.astro';
+interface Props { essays: CollectionEntry<'essays'>[]; empty?: string; topic?: boolean }
+// `topic` marks each essay with its portfolio's drawing and name; off on a portfolio's own page.
+const { essays, empty = 'Essays coming soon.', topic = true } = Astro.props;
+const shortName = (title: string) => title.replace(/\s*\(.*\)$/, '');
 ---
 {essays.length === 0 ? (
   <p class="empty">{empty}</p>
 ) : (
-  <ul class="list">
-    {essays.map((e) => (
-      <li>
-        <a class="title" href={url(`essays/${e.id}`)}>{e.data.title}</a>
-        <div class="meta"><time datetime={e.data.date.toISOString()}>{formatDate(e.data.date)}</time></div>
-        <p>{e.data.description}</p>
-      </li>
-    ))}
+  <ul class={topic ? 'list topics' : 'list'}>
+    {essays.map((e) => {
+      const p = topic ? portfolioBySlug(e.data.portfolios[0] ?? '') : undefined;
+      return (
+        <li>
+          {topic && (
+            p ? (
+              <a class="topic-icon" href={url(`portfolios/${p.slug}`)} tabindex="-1" aria-hidden="true">
+                <Illustration name={p.slug} />
+              </a>
+            ) : <span class="topic-icon" />
+          )}
+          <div>
+            <a class="title" href={url(`essays/${e.id}`)}>{e.data.title}</a>
+            <div class="meta">
+              {p && <><a class="topic" href={url(`portfolios/${p.slug}`)}>{shortName(p.title)}</a> · </>}
+              <time datetime={e.data.date.toISOString()}>{formatDate(e.data.date)}</time>
+            </div>
+            <p>{e.data.description}</p>
+          </div>
+        </li>
+      );
+    })}
   </ul>
 )}
