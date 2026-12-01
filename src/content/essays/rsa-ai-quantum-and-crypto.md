@@ -1,333 +1,444 @@
 ---
 title: 'Encryption, RSA and the quantum threat to blockchain signatures'
-description: 'A first-principles account of public-key cryptography and RSA, the primitives blockchains actually rely on, what AI-assisted factoring does and does not change, why quantum computers threaten elliptic-curve signatures first, and how the major chains plan to migrate.'
+description: 'Built up from first principles: what makes a code hard to break, how RSA and elliptic-curve cryptography work, which of them blockchains rely on, what AI-assisted factoring does and does not change, why quantum computers threaten blockchain signatures, and how the major chains plan to migrate.'
 date: 2026-11-30
 portfolios: ['crypto']
 ---
 
-**Summary.** Public-key cryptography rests on mathematical problems that are
-believed, but not proven, to be hard. RSA relies on integer factorisation.
-Blockchains rely almost entirely on a different problem, the elliptic-curve
-discrete logarithm, plus hash functions. This essay explains both from first
-principles. It then asks how two developments change the picture:
+What keeps a private message private, or stops a stranger from spending your
+bitcoin? The short answer is a few mathematical problems that are easy to set up
+and very hard to undo. This essay starts from that idea and builds up, one step at
+a time, to two current questions:
 
-- AI systems that accelerate cryptanalytic engineering;
-- quantum computers running Shor’s algorithm.
+- Can AI systems break the cryptography in use today?
+- What will quantum computers do to blockchains, and how are blockchains preparing?
 
-The main conclusions are:
+No background in cryptography is assumed. Each section uses only ideas introduced
+before it.
 
-1. AI-assisted engineering lowered the cost of factoring by a constant factor, but
-   left its asymptotic complexity unchanged. 2048-bit RSA remains about ten orders
-   of magnitude beyond the 2026 record.
-2. Shor’s algorithm breaks every signature scheme in wide blockchain use. Current
-   estimates suggest 256-bit elliptic curves are a cheaper target than RSA-2048:
-   they need a similar number of logical qubits and far fewer gates.
-3. Post-quantum replacements are standardised. For blockchains the remaining
-   problems are signature size, coordinated migration and the fate of coins that
-   cannot migrate.
+## 1. First principles
 
-## 1. Encryption and signatures
+### 1.1 What cryptography is for
 
-Cryptography addresses two distinct goals:
+Cryptography gives us two guarantees, which correspond to two physical objects.
 
-- **Confidentiality.** Only the intended recipient can read a message. This is
-  achieved by *encryption*.
-- **Authenticity and integrity.** A message demonstrably comes from its claimed
-  sender and has not been altered. This is achieved by *digital signatures*, or by
-  message authentication codes when both parties share a secret.
+- **A sealed envelope: confidentiality.** Only the intended reader can see the
+  contents. This is what *encryption* provides.
+- **A wax seal: authenticity.** The reader can check who sent the message and that
+  nobody altered it. This is what a *digital signature* provides.
 
-The distinction matters for what follows. A blockchain is a public ledger, so
-almost nothing on it is encrypted. Ownership of an asset is established by a
-signature: a proof of knowledge of the private key associated with an address.
+These are different jobs. As Section 4 explains, blockchains use almost no
+encryption. Everything on a public ledger is readable by design. What protects a
+coin is a signature, which proves that the spender knows the secret key behind an
+address.
 
-### 1.1 Symmetric encryption
+### 1.2 Security lives in the key
 
-In symmetric encryption the same key *k* encrypts and decrypts. The current
-standard, AES, is a block cipher operating on 128-bit blocks under a 128- or
-256-bit key. No attack substantially better than exhaustive key search is known.
-Searching 2<sup>128</sup> keys is infeasible for any classical computer.
+In 1883 Auguste Kerckhoffs stated a principle that still holds. A cryptosystem
+should stay secure even if the adversary knows exactly how it works. Only one
+thing should be secret: the **key**, a number chosen at random.
 
-Symmetric encryption leaves one problem open, **key distribution**. Two parties
-who have never met must somehow agree on *k* over a channel an adversary can
-observe.
+This principle turns security into a question about numbers. The method is
+public, so an attacker's only options are to guess the key or to find a mathematical
+shortcut that avoids guessing.
 
-### 1.2 Public-key cryptography
+### 1.3 Why length makes guessing hopeless
 
-Diffie and Hellman [1] proposed separating the key into two parts:
+A key of *k* bits has 2<sup>*k*</sup> possible values, so every additional bit
+doubles the attacker's work. A 128-bit key has 2<sup>128</sup> ≈ 3.4 ×
+10<sup>38</sup> possibilities. Suppose a billion computers each tested a billion
+keys per second. Trying them all would take about 10<sup>13</sup> years, hundreds
+of times the age of the universe.
 
-- a **public key** *pk*, which is published;
-- a **private key** *sk*, which is kept secret.
+Brute force is therefore not the real danger. The danger is a *shortcut*: some
+structure in the problem that lets an attacker avoid trying every key.
 
-Data encrypted under *pk* can only be decrypted with *sk*. A signature produced
-with *sk* can be verified by anyone holding *pk*. Every such scheme is built on a
-**trapdoor one-way function**: a function that is efficient to compute, infeasible
-to invert in general, and efficient to invert given secret trapdoor information.
+### 1.4 Easy one way, hard the other
 
-Each widely deployed scheme reduces its security to one presumed-hard problem:
+Public-key cryptography relies on operations that are easy to perform but hard to
+reverse. Multiplication is the classic example:
 
-| Scheme family | Underlying problem | Typical use |
+- Computing 61 × 53 = 3233 takes seconds by hand.
+- Going backwards, from 3233 to 61 × 53, means testing candidate divisors one by
+  one.
+
+For four-digit numbers both directions are easy. For numbers hundreds of digits
+long, multiplication still takes microseconds, while the best known methods for
+the reverse problem, *factoring*, would take longer than any practical lifetime.
+A function that is easy to compute and hard to reverse is called a **one-way
+function**.
+
+### 1.5 Clock arithmetic
+
+Most public-key cryptography works in **modular arithmetic**, the arithmetic of a
+clock. On a 12-hour clock, 9 + 5 = 2, because counting wraps around at 12. We
+write this as 14 mod 12 = 2. In general, *a* mod *n* is the remainder after
+dividing *a* by *n*.
+
+Two properties make modular arithmetic useful:
+
+- **Powers are cheap to compute.** Calculating 65<sup>17</sup> mod 3233 needs
+  only a handful of multiplications. Repeated squaring keeps every intermediate
+  number small.
+- **The results look scrambled.** Wrapping around the modulus hides the
+  structure of the inputs. Recovering an input from an output generally requires
+  extra information.
+
+## 2. Two kinds of encryption
+
+### 2.1 Symmetric encryption: one shared key
+
+In symmetric encryption the same key locks and unlocks a message. The current
+standard is AES, a cipher that scrambles 128-bit blocks of data under a 128- or
+256-bit key. No attack on AES is known that does much better than brute force, so
+by Section 1.3 it is secure.
+
+Symmetric encryption has one weakness: **key distribution**. Before two parties
+can communicate securely, they must already share a key. If they have never met
+and every message between them can be observed, how do they agree on one?
+
+### 2.2 Public-key encryption: an open padlock
+
+In 1976 Diffie and Hellman [1] proposed splitting the key in two. A physical
+analogy helps. Suppose you give out open padlocks to anyone who asks and keep the
+only key yourself.
+
+- The **public key** is the open padlock. Anyone can use it to lock a box and send
+  it to you.
+- The **private key** is the key to the padlock. Only you can open the box.
+
+A signature runs the same idea in reverse. You mark a message with your private
+key, and anyone can use your public key to check the mark.
+
+Mathematically, the padlock is a **trapdoor one-way function**. It is easy to
+compute, hard to reverse, and easy to reverse for anyone who knows a secret
+called the trapdoor. Each public-key system builds its trapdoor on a different
+hard problem:
+
+| Scheme family | Hard problem | Typical use |
 |---|---|---|
-| RSA | Integer factorisation | TLS certificates, code signing, legacy systems |
-| Finite-field Diffie–Hellman, DSA | Discrete logarithm in (ℤ/*p*ℤ)<sup>×</sup> | Older key exchange and signatures |
-| ECDH, ECDSA, Schnorr, EdDSA | Elliptic-curve discrete logarithm (ECDLP) | Modern TLS, SSH, messaging, blockchains |
+| RSA | Factoring a large number into its primes | Web certificates, software signing |
+| Diffie–Hellman, DSA | Discrete logarithm in modular arithmetic | Older key exchange and signatures |
+| Elliptic-curve schemes (ECDSA, Schnorr, EdDSA) | Discrete logarithm on an elliptic curve | Modern web traffic, messaging, blockchains |
 
-Public-key operations are expensive, so practical protocols such as TLS use them
-only to establish or authenticate a symmetric session key. AES then encrypts the
-bulk data.
+Public-key operations are slow. Real protocols, including the one behind the
+padlock icon in a web browser, therefore use public-key cryptography only to agree
+on a symmetric key. AES then handles the actual data.
 
-## 2. RSA
+## 3. RSA
 
-### 2.1 Construction
+### 3.1 How it works
 
-RSA [2] works as follows. Toy parameters are shown in brackets so each step can
-be checked by hand.
+RSA [2] builds a trapdoor from factoring and clock arithmetic. Here is the full
+construction, with small numbers so every step can be checked by hand.
 
-1. Choose two primes *p* and *q* [*p* = 61, *q* = 53].
-2. Compute the modulus *n* = *pq* [*n* = 3233]. The modulus is public.
-3. Compute φ(*n*) = (*p* − 1)(*q* − 1) [φ(*n*) = 3120].
-4. Choose a public exponent *e* with gcd(*e*, φ(*n*)) = 1 [*e* = 17].
-5. Compute the private exponent *d* ≡ *e*<sup>−1</sup> (mod φ(*n*)) [*d* = 2753].
+1. Choose two secret primes, *p* = 61 and *q* = 53.
+2. Multiply them to get the **modulus** *n* = 3233. The modulus is public.
+3. Compute φ(*n*) = (*p* − 1)(*q* − 1) = 3120. This step is easy only for someone
+   who knows *p* and *q*. That knowledge is the trapdoor.
+4. Choose a public exponent, *e* = 17. It must share no common factor with 3120.
+5. Compute the private exponent *d*, the number for which *e* × *d* leaves
+   remainder 1 when divided by 3120. Here *d* = 2753.
 
-The public key is (*n*, *e*) and the private key is *d*.
+The public key is the pair (*n*, *e*) = (3233, 17). The private key is *d* = 2753.
 
-- **Encryption:** *c* = *m*<sup>*e*</sup> mod *n*. For *m* = 65,
-  *c* = 65<sup>17</sup> mod 3233 = 2790.
-- **Decryption:** *m* = *c*<sup>*d*</sup> mod *n*. Here
-  2790<sup>2753</sup> mod 3233 = 65.
-- **Signing** applies the same maps in reverse order: the signer computes
-  *s* = *m*<sup>*d*</sup> mod *n*, and anyone can verify that
-  *s*<sup>*e*</sup> mod *n* = *m*.
+- **Encrypt** a message *m* = 65 by computing *c* = *m*<sup>*e*</sup> mod *n* =
+  65<sup>17</sup> mod 3233 = 2790.
+- **Decrypt** by computing *c*<sup>*d*</sup> mod *n* = 2790<sup>2753</sup> mod
+  3233 = 65. The original message comes back.
+- **Sign** by running the process the other way round. The signer raises the
+  message to the power *d*, and anyone can check the result by raising it to the
+  power *e*.
 
-In practice *m* is first padded or hashed with schemes such as OAEP or PSS.
-Textbook RSA as shown above is insecure.
+Deployed RSA adds randomised padding to the message, using schemes called OAEP and
+PSS. Without it, the bare version above can be attacked.
 
-### 2.2 Security assumption
+### 3.2 Why it is secure, and why that is not proven
 
-Recovering *d* from (*n*, *e*) requires φ(*n*), and computing φ(*n*) is as hard as
-factoring *n*. RSA is therefore at most as hard as factoring. Factoring is not
-known to be hard: no proof exists, and security rests on decades of failed
-attempts to find a fast algorithm.
+To find *d*, an attacker needs φ(*n*). To find φ(*n*), the attacker must factor
+*n*. Breaking RSA is therefore no harder than factoring, and most cryptographers
+believe it is no easier.
 
-The best known classical method is the **general number field sieve (GNFS)**. Its
-heuristic running time is
+Note what this argument does not establish. Nobody has proved that factoring is
+hard. RSA's security rests on empirical evidence: decades of effort by
+mathematicians have not produced a fast method.
 
-> *L<sub>n</sub>*[1/3, *c*] = exp((*c* + o(1)) (ln *n*)<sup>1/3</sup> (ln ln *n*)<sup>2/3</sup>), with *c* = (64/9)<sup>1/3</sup> ≈ 1.92.
+The best known method is the **general number field sieve (GNFS)**. Its cost
+grows faster than any polynomial in the key length, but much more slowly than
+brute force. For readers who want the formula, the heuristic running time for a
+modulus *n* is
 
-This growth is sub-exponential in the bit length of *n*. It is far slower than
-brute force, but fast enough that RSA keys must be large. Standard deployments use
-2048-bit moduli (617 decimal digits), and 3072 bits or more for long-lived
-secrets.
+> exp((1.92 + o(1)) (ln *n*)<sup>1/3</sup> (ln ln *n*)<sup>2/3</sup>).
 
-## 3. The cryptographic primitives of blockchains
+In practice this growth rate means RSA keys must be large. Standard deployments
+use 2048-bit moduli (617 decimal digits), and 3072 bits or more for secrets that
+must stay safe for decades.
 
-Major blockchains use little or no RSA. Their primitives are:
+## 4. Elliptic curves and what blockchains use
+
+### 4.1 Elliptic curves in one page
+
+Blockchains mostly rely on a different hard problem, built on **elliptic curves**.
+
+Bitcoin uses the curve secp256k1. It is the set of points (*x*, *y*) that satisfy
+
+> *y*<sup>2</sup> = *x*<sup>3</sup> + 7,
+
+where all arithmetic is clock arithmetic modulo a fixed prime of about
+2<sup>256</sup>. The key fact about such a curve is that two points can be
+"added" to give a third point on the same curve, by a fixed geometric rule.
+
+Repeated addition gives multiplication by a whole number. Starting from a public
+base point *G*, adding *G* to itself *k* times gives a point written *kG*. That
+is the whole key scheme:
+
+- the **private key** is a random number *k*;
+- the **public key** is the point *K* = *kG*.
+
+Computing *K* from *k* is fast, because repeated doubling takes about 256 steps.
+Recovering *k* from *K* is called the **elliptic-curve discrete logarithm problem
+(ECDLP)**, and no efficient method for it is known. Signature schemes such as
+ECDSA and Schnorr are built on this one-way step.
+
+### 4.2 What each chain uses
 
 | System | Transaction signatures | Other primitives |
 |---|---|---|
-| Bitcoin | ECDSA and, since Taproot (2021), Schnorr signatures on the curve secp256k1 | SHA-256 for proof of work and transaction IDs, RIPEMD-160 in addresses |
-| Ethereum | ECDSA on secp256k1 for user accounts | BLS signatures on BLS12-381 for validators, Keccak-256, KZG polynomial commitments |
-| Solana, Cardano, Algorand and others | EdDSA (Ed25519) | SHA-2 and BLAKE2 hash families |
-| Zero-knowledge systems | Pairing-based SNARKs (Groth16, PLONK with KZG), or hash-based STARKs | Pedersen and Poseidon commitments |
+| Bitcoin | ECDSA and, since 2021, Schnorr signatures, both on secp256k1 | SHA-256 hashing for mining and transaction IDs |
+| Ethereum | ECDSA on secp256k1 for user accounts | BLS signatures for validators, Keccak-256 hashing |
+| Solana, Cardano, Algorand and others | EdDSA on the curve Ed25519 | SHA-2 and BLAKE2 hashing |
+| Zero-knowledge systems | Proof systems built on elliptic-curve pairings (SNARKs) or on hashes (STARKs) | Hash-based commitments |
 
-Three observations follow.
+A **hash function** such as SHA-256 is a one-way function with no trapdoor. It
+turns any input into a fixed-size fingerprint that cannot be reversed.
 
-**Security rests on two classes of primitive.** Hash functions protect consensus
-(proof of work), address derivation and data integrity. Elliptic-curve signatures
-protect ownership. As Section 5 shows, these two classes respond very differently
-to quantum attack.
+### 4.3 Three consequences
 
-**ECDLP is not equivalent to factoring.** The subexponential methods for
-factoring and for finite-field discrete logarithms use *index calculus*. These
-methods sieve for values that factor completely over a small set of primes, called
-*smooth* values. No analogous notion of smoothness is known for points on a
-well-chosen elliptic curve. The best classical ECDLP attacks are therefore generic,
-taking about √*n* operations (Pollard’s rho). As a result, a 256-bit curve
-provides about 128-bit security. A comparable RSA modulus needs about 3,072 bits
-[3]. Historically, advances in factoring have not transferred to ECDLP.
+**Blockchain security has two pillars.** Hash functions protect mining, address
+derivation and data integrity. Elliptic-curve signatures protect ownership. As
+Section 6 shows, the two pillars respond very differently to quantum computers.
 
-**RSA reaches blockchains only through infrastructure.** Exchanges, wallet
-back-ends, RPC endpoints, software-update signing and DNSSEC all use RSA. A
-practical attack on RSA would compromise these services. It would not, by itself,
-allow forgery of on-chain signatures.
+**ECDLP is a different problem from factoring.** The fast factoring methods,
+GNFS included, work by searching for numbers that break into small prime factors.
+Points on a well-chosen elliptic curve have no equivalent of small factors, so
+these shortcuts do not apply. The best known classical attack on ECDLP is
+essentially a structured search taking about √*n* steps. For this reason a
+256-bit elliptic-curve key matches the security of a 3072-bit RSA key [3].
+Historically, progress in factoring has not carried over to elliptic curves.
 
-## 4. AI-assisted factoring
+**RSA reaches blockchains only through the surrounding infrastructure.** Exchange
+websites, wallet servers, software-update signatures and parts of the internet's
+naming system use RSA. Breaking RSA would compromise those services. It would not,
+by itself, allow anyone to forge an on-chain signature.
 
-### 4.1 Recent records
+## 5. What AI has changed
 
-The RSA Factoring Challenge numbers serve as a public benchmark for factoring
-capability. The record before 2026 was RSA-250 (829 bits). It was factored in 2020
-with the CADO-NFS implementation of GNFS, using about 2,700 CPU core-years [4].
+### 5.1 New factoring records
+
+The RSA Factoring Challenge numbers serve as a public benchmark for how large a
+number can be factored in practice. Before 2026 the record was RSA-250 (829 bits).
+It was factored in 2020 with CADO-NFS, an open-source GNFS implementation, using
+about 2,700 CPU core-years [4].
+
 In September 2026 two larger challenge numbers were factored. In both cases, AI
-coding agents ported CADO-NFS to GPUs and orchestrated the computation:
+coding agents rewrote CADO-NFS to run on GPUs and managed the computation:
 
 | Number | Bits | Date | Reported compute |
 |---|---|---|---|
 | RSA-260 | 862 | 3 Sept 2026 | ≈ 13.5 GPU-years (estimate) |
 | RSA-896 | 896 | 19 Sept 2026 | ≈ 30 GPU-years, up to 2,048 GPUs over ≈ 10 days |
 
-Neither result changed the algorithm [5]. The contribution was engineering. An
-agent carried out a substantial port of a mature research code base to new
-hardware, work that would normally take specialists months.
+Neither project changed the algorithm [5]. The contribution was engineering. An
+agent ported a large, mature research code base to new hardware, work that would
+normally take specialists months.
 
-### 4.2 Extrapolation to deployed key sizes
+### 5.2 How far away is RSA-2048?
 
-The *L<sub>n</sub>*[1/3, 1.92] formula gives the relative work needed for larger
-moduli. The table normalises to RSA-896 and ignores the o(1) term, so the figures
-are order-of-magnitude estimates:
+The GNFS formula in Section 3.2 lets us estimate how much harder larger keys are.
+The table below sets the work for RSA-896 to 1. The figures are order-of-magnitude
+estimates, because the formula's small correction term is ignored:
 
-| Modulus | Relative GNFS work |
+| Key size | Relative work |
 |---|---|
 | 829 bits (RSA-250) | ≈ 0.15 |
 | 896 bits (RSA-896) | 1 |
 | 1024 bits | ≈ 30 |
 | 2048 bits | ≈ 3 × 10<sup>10</sup> |
 
-Scaling 30 GPU-years by 3 × 10<sup>10</sup> gives roughly 10<sup>12</sup>
-GPU-years for RSA-2048. Improved engineering reduces the constant factor but not
-the exponent. By this estimate, 1024-bit RSA (already deprecated) is within reach
-of a well-resourced effort, while 2048-bit RSA is not threatened by GNFS.
+At 30 GPU-years for RSA-896, RSA-2048 would take roughly 10<sup>12</sup>
+GPU-years. Better engineering makes each step faster but does not change how the
+cost grows with key size. By this estimate, 1024-bit RSA, which is already
+deprecated, is within reach of a well-funded effort. 2048-bit RSA is not
+threatened by GNFS.
 
-An *algorithmic* advance would be qualitatively different. A classical method that
-lowered the complexity of factoring would break RSA directly. It would affect
-blockchains only if it also extended to ECDLP, which, for the reasons given in
-Section 3, would require a further and separate breakthrough. The prudent
-engineering response to this uncertainty is **cryptographic agility**: designing
-systems so that primitives can be replaced without redesigning the protocol.
+### 5.3 What would change the picture
 
-## 5. Quantum computation
+A genuinely new *algorithm* would be a different matter. A faster classical method
+for factoring would break RSA directly. It would affect blockchains only if it
+also worked on elliptic curves, and Section 4.3 explains why that would need a
+second, separate breakthrough.
 
-### 5.1 Shor’s and Grover’s algorithms
+This uncertainty argues for **cryptographic agility**: building systems so that
+any primitive can be swapped out without redesigning the system around it.
 
-Shor [6] showed that a fault-tolerant quantum computer can solve integer
-factorisation and discrete logarithms, including ECDLP, in polynomial time. This
-breaks RSA, finite-field and elliptic-curve Diffie–Hellman, ECDSA, Schnorr, EdDSA
-and BLS. Unlike the result in Section 4, this is a proven algorithmic result,
-limited only by the hardware needed to run it.
+## 6. Quantum computers
 
-Symmetric primitives are much less affected. Grover’s algorithm [7] provides a
-quadratic speed-up for unstructured search. It reduces the effective security of
-a *k*-bit key to about *k*/2 bits. AES-256 and SHA-256 therefore retain about
-128-bit security against quantum attack, which is considered adequate.
+### 6.1 What a quantum computer changes
 
-### 5.2 Resource estimates
+A classical bit is either 0 or 1. A quantum bit, or **qubit**, can be in a
+combination of both, and many qubits together can represent many values at once.
+This does not let a quantum computer try every key in parallel and read off the
+answer. What it can do is detect certain global patterns, such as the period of a
+repeating sequence, much faster than any known classical method.
 
-Estimates of the hardware Shor’s algorithm needs have fallen steadily as circuit
-constructions and error-correction schemes improve:
+Shor's algorithm [6] exploits exactly this. Take a number *a* and list
+*a*<sup>1</sup>, *a*<sup>2</sup>, *a*<sup>3</sup>, … mod *n*. The list
+eventually repeats, and the length of its cycle reveals the factors of *n*. The
+discrete logarithm problem, including ECDLP, reduces to the same kind of period
+finding. Shor's algorithm therefore breaks RSA, Diffie–Hellman and every
+elliptic-curve scheme (ECDSA, Schnorr, EdDSA and BLS) in polynomial time. This is
+a proven result. What is missing is hardware large enough to run it.
+
+Symmetric ciphers and hash functions are much less affected. The best quantum
+attack on them is Grover's algorithm [7], which speeds up brute-force search only
+by a square root. A 256-bit key gives about 128 bits of security against a quantum
+attacker, which is still out of reach. AES-256 and SHA-256 remain safe.
+
+### 6.2 How large a quantum computer?
+
+Today's qubits are noisy. Error correction combines many **physical qubits** into
+one reliable **logical qubit**, so estimates quote both numbers. These estimates
+keep falling as algorithms and error correction improve:
 
 | Target | Reference | Physical qubits | Run time |
 |---|---|---|---|
-| RSA-2048 | Gidney and Ekerå, 2019 [8] | ≈ 2 × 10<sup>7</sup> (surface code) | ≈ 8 hours |
-| RSA-2048 | Gidney, 2025 [9] | < 10<sup>6</sup> (surface code) | < 1 week |
-| ECDLP-256 | Babbush et al., 2026 [10] | < 5 × 10<sup>5</sup> (superconducting) | ≈ 9–23 minutes per key |
-| ECDLP-256 | Cain et al., 2026 [11] | ≈ 1–2.6 × 10<sup>4</sup> (neutral atoms) | ≈ 10 days |
+| RSA-2048 | Gidney and Ekerå, 2019 [8] | ≈ 20 million | ≈ 8 hours |
+| RSA-2048 | Gidney, 2025 [9] | < 1 million | < 1 week |
+| 256-bit elliptic curve | Babbush et al., 2026 [10] | < 500,000 (superconducting) | ≈ 9–23 minutes per key |
+| 256-bit elliptic curve | Cain et al., 2026 [11] | ≈ 10,000–26,000 (neutral atoms) | ≈ 10 days |
 
-Two points stand out. First, the physical-qubit estimate for RSA-2048 fell about
-twentyfold in six years. Second, ECDLP-256 is the cheaper target. It needs about
-1,200–1,450 logical qubits, comparable to the roughly 1,400 for RSA-2048 [9]. But
-it needs only about 10<sup>8</sup> Toffoli gates, against about
-6.5 × 10<sup>9</sup> for RSA-2048, so it runs much faster on the same hardware
-[10]. The short keys that make elliptic-curve cryptography efficient also make it
-the smaller target. No machine of this scale exists. Engineering roadmaps cited
-by the Ethereum Foundation place a cryptographically relevant quantum computer in
-the early-to-mid 2030s [12]. The uncertainty on that estimate is large.
+Two points stand out.
 
-### 5.3 Exposure specific to blockchains
+1. The physical-qubit estimate for RSA-2048 fell about twentyfold in six years.
+2. Elliptic curves are the *cheaper* target. A 256-bit curve needs about
+   1,200–1,450 logical qubits, similar to the roughly 1,400 for RSA-2048 [9].
+   But it needs only about 10<sup>8</sup> basic quantum operations, against about
+   6.5 × 10<sup>9</sup> for RSA-2048, so it runs far faster on the same machine
+   [10]. The short keys that make elliptic curves efficient also make them easier
+   to attack.
 
-For encrypted traffic, the main quantum risk is *harvest now, decrypt later*:
-ciphertext recorded today can be decrypted once a quantum computer exists.
-Blockchains face a stronger version of this risk, because public keys are
-published permanently and anyone can read them.
+No machine of this size exists. Engineering roadmaps cited by the Ethereum
+Foundation put a cryptographically relevant quantum computer in the early to mid
+2030s [12]. That estimate is very uncertain.
 
-- **Public keys already on-chain.** These can be attacked offline, at any time.
-  They include pay-to-public-key outputs from Bitcoin’s early years, addresses
-  that were reused after spending, and Taproot outputs, which commit to a tweaked
+### 6.3 Why blockchains are especially exposed
+
+Encrypted internet traffic faces a risk called **harvest now, decrypt later**: an
+adversary records messages today and decrypts them once a quantum computer
+exists. Blockchains face a stronger version of the same risk, because their data
+is public and stays public forever.
+
+- **Public keys already on the chain.** These can be attacked at any time, with
+  no deadline. They include pay-to-public-key outputs from Bitcoin's early years,
+  addresses that were reused after spending, and Taproot outputs, which embed a
   public key directly. Published estimates put several million BTC in these
   categories [13].
-- **Public keys behind a hash.** These are exposed only once the owner spends,
-  when the key appears in the mempool. If key recovery takes minutes, as [10]
-  estimates for superconducting hardware, an attacker could forge a competing
-  transaction within roughly one block interval.
-- **Unmigratable outputs.** Coins whose keys are lost cannot be moved to new
-  schemes. Whether to freeze them or leave them spendable by a future quantum
-  adversary is a governance decision, not a cryptographic one.
-- **Consensus signatures.** Validator signatures, such as Ethereum’s BLS, secure
-  the protocol itself and must also be replaced.
+- **Public keys hidden behind a hash.** Most modern addresses publish only a hash
+  of the public key, which Grover's algorithm cannot usefully reverse. The key
+  becomes visible only when the owner spends. If a quantum computer can recover a
+  private key in minutes, as [10] estimates, an attacker could see the key in a
+  pending transaction and race it with a forged one in the same block interval.
+- **Coins that cannot move.** If the keys are lost, nobody can migrate the coins
+  to a safe scheme. Whether to freeze them or leave them open to a future quantum
+  attacker is a governance decision, not a cryptographic one.
+- **Consensus signatures.** Validator signatures, such as Ethereum's BLS
+  signatures, secure the chain itself and must also be replaced.
 
-## 6. Post-quantum migration
+## 7. Moving to post-quantum cryptography
 
-### 6.1 Standards
+### 7.1 The replacement standards
 
-NIST published its first post-quantum standards in August 2024 [14]:
+Post-quantum schemes rest on problems that are believed to be hard even for
+quantum computers. Examples include finding short vectors in high-dimensional
+lattices, and the one-wayness of hash functions. NIST published the first
+standards in August 2024 [14]:
 
-| Standard | Scheme | Basis | Role |
+| Standard | Scheme | Based on | Purpose |
 |---|---|---|---|
-| FIPS 203 | ML-KEM (Kyber) | Module lattices | Key encapsulation |
-| FIPS 204 | ML-DSA (Dilithium) | Module lattices | Signatures |
-| FIPS 205 | SLH-DSA (SPHINCS+) | Hash functions only | Signatures |
-| Draft FIPS 206 | FN-DSA (Falcon) | NTRU lattices | Compact signatures |
+| FIPS 203 | ML-KEM (formerly Kyber) | Lattices | Agreeing on a key |
+| FIPS 204 | ML-DSA (formerly Dilithium) | Lattices | Signatures |
+| FIPS 205 | SLH-DSA (formerly SPHINCS+) | Hash functions only | Signatures |
+| Draft FIPS 206 | FN-DSA (formerly Falcon) | Lattices | Compact signatures |
 
-HQC was selected in 2025 as a second, code-based key-encapsulation scheme. NIST’s
-draft transition guidance proposes deprecating quantum-vulnerable public-key
-algorithms after 2030 and disallowing them after 2035 [15]. Hybrid post-quantum
-key exchange is already deployed in major browsers.
+NIST's draft transition plan proposes deprecating RSA and elliptic-curve
+algorithms after 2030 and disallowing them after 2035 [15]. Major web browsers
+already combine classical and post-quantum key agreement.
 
-For blockchains the main cost is size. An ECDSA signature is 64–72 bytes. An
-ML-DSA-44 signature is 2,420 bytes and its public key is 1,312 bytes, roughly a
-35-fold increase. Hash-based signatures are larger still. Without aggregation or
-compression, post-quantum signatures reduce throughput and raise fees.
+For blockchains the main cost is **size**. An ECDSA signature is 64–72 bytes. An
+ML-DSA signature is 2,420 bytes and its public key is 1,312 bytes, roughly 35
+times larger. Hash-based signatures are larger still. Block space is limited, so
+unless signatures can be compressed or aggregated, larger signatures mean fewer
+transactions per block and higher fees.
 
-### 6.2 Bitcoin
+### 7.2 Bitcoin
 
-Bitcoin has no central body that sets its roadmap, so its migration proceeds
-through improvement proposals [13]:
+No central body sets Bitcoin's roadmap. Changes move through public improvement
+proposals (BIPs) and need broad agreement [13].
 
-- **BIP-360 (Pay-to-Merkle-Root).** This is a draft output type that resembles
-  Taproot but removes the key-path spend. It adds no post-quantum signature
-  scheme itself. Instead it provides outputs that do not expose a public key,
-  which future post-quantum scripts can build on. It has no activation date.
-- **BIP-361 (legacy signature sunset).** This proposes a phased schedule. About
-  three years after activation of a quantum-resistant output type, new payments
-  to legacy outputs would be disallowed. About two years later, legacy ECDSA and
-  Schnorr signatures would cease to validate, freezing unmigrated outputs. This is
-  the most contested element of the debate.
-- **Compact hash-based signatures** such as SHRINCS. These aim to reduce
+- **BIP-360 (Pay-to-Merkle-Root).** This draft defines a new kind of output that
+  works like Taproot but never exposes a public key on the chain. It adds no
+  post-quantum signature scheme itself, but it gives coins a safer place to move
+  and a base for later post-quantum scripts. It has no activation date.
+- **BIP-361 (legacy signature sunset).** This draft sets out a phased timetable.
+  About three years after a quantum-resistant output type activates, payments to
+  old output types would stop. About two years later, old-style signatures would
+  stop being valid, freezing any coins that have not moved. This is the most
+  contested part of the debate.
+- **Compact hash-based signatures** such as SHRINCS. These aim to shrink
   hash-based signatures to a few hundred bytes in the common case. They have not
-  yet received independent cryptanalysis.
+  yet been independently analysed.
 
-### 6.3 Ethereum
+### 7.3 Ethereum
 
-The Ethereum Foundation’s post-quantum programme has two parts [12]:
+The Ethereum Foundation has a dedicated post-quantum programme with two parts
+[12]:
 
-- **Consensus layer.** BLS validator signatures would be replaced with a
-  hash-based scheme (leanXMSS), aggregated with SNARKs.
-- **Execution layer.** Account abstraction would serve as the migration path.
-  Accounts become contracts that can adopt a post-quantum verifier (Falcon,
-  ML-DSA and SLH-DSA are under evaluation) without a single coordinated switch-over.
+- **Consensus layer.** Validators' BLS signatures would be replaced by a
+  hash-based scheme, leanXMSS. Large numbers of these signatures would be combined
+  into one compact proof.
+- **Execution layer.** User accounts would migrate through **account
+  abstraction**, which turns each account into a small program that can choose
+  its own signature check. Accounts could then switch to a post-quantum scheme one
+  at a time, with no single network-wide switch-over.
 
-The stated target is completion of the L1 protocol upgrades around 2029, with
-user migration taking longer.
+The stated goal is to finish the core protocol upgrades around 2029. Migrating
+users will take longer.
 
-### 6.4 Other systems
+### 7.4 Other chains
 
-Algorand has signed its state proofs with Falcon since 2022. Solana offers
-opt-in hash-based (Winternitz) vaults. QRL has used XMSS since its launch in 2018,
-which makes it one of the few chains designed post-quantum from the start [16].
+Algorand has signed part of its consensus data with Falcon since 2022. Solana
+offers optional hash-based vaults. QRL has used the hash-based signature scheme
+XMSS since its launch in 2018, making it one of the few chains designed for
+post-quantum security from the start [16].
 
-## 7. Conclusions
+## 8. Conclusions
 
-1. **AI changed the engineering of cryptanalysis, not its complexity.** The 2026
-   factoring records lowered constant factors. GNFS scaling leaves 2048-bit RSA
-   about 10<sup>10</sup> times harder than the current record.
-2. **Factoring and ECDLP are distinct problems.** Classical progress against RSA
-   would reach blockchains only through infrastructure, unless it also extended to
-   elliptic curves.
-3. **Shor’s algorithm defines the actual timeline.** It breaks every signature
-   scheme in wide blockchain use, and ECDLP-256 is a cheaper quantum target than
-   RSA-2048.
-4. **Migration is a systems and governance problem.** Replacement algorithms are
-   standardised. The open questions are signature size, coordinating migration
-   across millions of independent key holders, and the treatment of outputs that
-   can never migrate.
+1. **Security rests on hard problems, not on secrecy of method.** RSA relies on
+   factoring. Blockchains rely on the elliptic-curve discrete logarithm and on
+   hash functions. None of these problems has been proven hard.
+2. **AI has changed the engineering of attacks, not their mathematics.** The 2026
+   factoring records made each step cheaper. By the GNFS estimate, 2048-bit RSA
+   is still about 10<sup>10</sup> times harder than the current record.
+3. **Factoring and elliptic curves are separate problems.** Classical progress
+   against RSA would reach blockchains only through their infrastructure, unless
+   it also extended to elliptic curves.
+4. **Quantum computers set the real timeline.** Shor's algorithm breaks every
+   signature scheme in wide blockchain use, and elliptic curves are a cheaper
+   target than RSA-2048.
+5. **For blockchains, migration is the hard part.** The replacement algorithms
+   exist. What remains open is how to handle much larger signatures, how to
+   coordinate millions of independent key holders, and what to do with coins that
+   can never move.
 
 ## References
 
