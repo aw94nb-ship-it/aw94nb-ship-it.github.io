@@ -558,3 +558,12 @@ My PEAR write-up asked whether 具身智能 could be "absorbed" by general model
 - How small can System 1 get and still work at tens of Hz on the robot?
 - What should flow back up from System 0 to System 2 when a grasp slips? (Hang Zhao)
 - Will the deployment flywheel saturate on narrow tasks, or keep learning with a strong base? (Tedrake)
+
+## Further reading
+
+Longer write-ups on some of these threads, at [RoboticsThesis](https://roboticsthesis.com/):
+
+- Evaluation: [Can you trust the 90%?](https://roboticsthesis.com/essays/can-you-trust-the-90/) and [Can one robot policy work on another body?](https://roboticsthesis.com/essays/cross-embodiment-evaluation/)
+- The software loop around the model: [The model and its harness](https://roboticsthesis.com/essays/the-robot-harness/)
+- Where the robot's brain runs: [Where does a robot think?](https://roboticsthesis.com/essays/edge-computing-deployment/)
+- Data and sim-to-real: [Robot data collection](https://roboticsthesis.com/thesis/blood/robot-data-collection/) and [Sim-to-real transfer](https://roboticsthesis.com/thesis/blood/sim-to-real-transfer/)
